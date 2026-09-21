@@ -410,18 +410,23 @@ private struct PanelChip: View {
     }
 }
 
-private struct RenameSheet: View {
+/// A one-field sheet for naming a player or one of their commanders.
+struct RenameSheet: View {
+    var title: String = "Player name"
+    var placeholder: String = "Name"
+    /// Used when the field is left empty. An empty fallback clears the name.
+    var fallback: String = "Player"
     @Binding var name: String
     let onSave: (String) -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 18) {
-            Text("Player name")
+            Text(title)
                 .font(.tally(18, weight: .semibold))
                 .foregroundStyle(Theme.textPrimary)
 
-            TextField("Name", text: $name)
+            TextField(placeholder, text: $name)
                 .textFieldStyle(.plain)
                 .font(.tally(22, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
@@ -443,7 +448,7 @@ private struct RenameSheet: View {
 
     private func save() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        onSave(trimmed.isEmpty ? "Player" : trimmed)
+        onSave(trimmed.isEmpty ? fallback : trimmed)
         dismiss()
     }
 }

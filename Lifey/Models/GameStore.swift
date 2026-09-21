@@ -151,7 +151,32 @@ final class GameStore: ObservableObject {
 
     func setCommanderCount(playerID: UUID, to count: Int) {
         guard let index = players.firstIndex(where: { $0.id == playerID }) else { return }
-        players[index].commanderCount = min(max(count, 1), 2)
+        let clamped = min(max(count, 1), Player.maxCommanders)
+        guard clamped != players[index].commanderCount else { return }
+        players[index].commanderCount = clamped
+        if players[index].commanderNames.count > clamped {
+            players[index].commanderNames.removeSubrange(clamped...)
+        }
+        // Damage from a commander that is no longer at the table would still count
+        // towards the lethal badge, so it goes with the commander.
+        dropCommanderDamage(from: playerID, slotsFrom: clamped)
+        persistGame()
+    }
+
+    /// Adds a commander slot mid-game, for a commander the seat did not start with.
+    func addCommander(playerID: UUID) {
+        guard let player = players.first(where: { $0.id == playerID }) else { return }
+        setCommanderCount(playerID: playerID, to: player.commanderCount + 1)
+    }
+
+    /// Names one of a player's own commanders, so the tiles say which one is hitting.
+    func setCommanderName(playerID: UUID, commanderIndex: Int, to name: String) {
+        guard let index = players.firstIndex(where: { $0.id == playerID }) else { return }
+        guard commanderIndex >= 0, commanderIndex < players[index].commanderCount else { return }
+        var names = players[index].commanderNames
+        while names.count <= commanderIndex { names.append("") }
+        names[commanderIndex] = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        players[index].commanderNames = names
         persistGame()
     }
 
@@ -231,6 +256,16 @@ final class GameStore: ObservableObject {
     }
 
     // MARK: - Private
+
+    /// Clears what this player's commanders dealt from `slotsFrom` upwards.
+    private func dropCommanderDamage(from sourceID: UUID, slotsFrom: Int) {
+        for index in players.indices {
+            for key in players[index].commanderDamage.keys {
+                guard let slot = Player.commanderIndex(of: key, source: sourceID), slot >= slotsFrom else { continue }
+                players[index].commanderDamage.removeValue(forKey: key)
+            }
+        }
+    }
 
     private func reportChange(wasEliminated: Bool, index: Int) {
         if !wasEliminated, players[index].isEliminated {
