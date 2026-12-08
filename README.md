@@ -1,6 +1,6 @@
 # Lifey
 
-A life tracker for trading card games, built for a phone or iPad sitting in the middle of the table. Written in SwiftUI, no dependencies, no network access, no analytics.
+A life tracker for trading card games, built for a phone or iPad sitting in the middle of the table. Written in SwiftUI, no dependencies, no analytics. The only network access is the optional rules data update, and only when you ask for it.
 
 On the App Store as **Lifey - MTG Life Counter**.
 
@@ -14,10 +14,20 @@ Not affiliated with or endorsed by Wizards of the Coast.
 - **Custom counters**: name it, give it a short chip label, pick a symbol and a colour. Added from the setup screen or mid-game from the menu, and saved with the default. Deleting one keeps its totals, so adding it back brings the numbers with it.
 - **Rotation**: two players sit head to head in portrait, so the top panel is upside down and reads correctly from the far side. Three or four players switch the app to landscape, with a choice of arrangements including a pinwheel where every seat faces outwards.
 - **Saved default**: once the table is set up the way it likes, "Save as default" stores the seat count, life total, arrangement, names, colours and counter sections. Lifey opens there next time.
-- **Dice and coin**: d20, d6, coin flip and a random first player. Hold the button in the middle of the table to reach it.
+- **Dice and coin**: d20, d6, coin flip and a random first player. Hold the menu button on the side rail to reach it.
+- **Rules chat**: the speech-bubble button on the side rail opens a chat for rules questions. Type, or tap the microphone to ask out loud and hear the answer read back. Answers come from Apple's on-device model (iOS 26 with Apple Intelligence), grounded in the Comprehensive Rules, card Oracle text and rulings stored on the device. Without the model, the chat shows the closest matching rules. Speech recognition is forced on-device.
+- **Rules data**: Menu → Rules data and licences shows what is installed, checks for and installs new rules and card data, and lists the sources and licences.
 - **Resume**: a game in progress is written to disk after every change, so closing the app loses nothing.
 
 ## Build and run
+
+The rules database is not in git. Build it once before the first build (Python 3 standard library only, downloads about 35 MB):
+
+```sh
+python3 Tools/build_rules_db.py
+```
+
+It writes `Lifey/Rules/Data/rules.sqlite`, which is bundled into the app. `Lifey/Rules/Data/DataUpdater.swift` rebuilds the same database on the device; change the two together.
 
 ```sh
 cd Lifey
@@ -36,6 +46,8 @@ To run on a physical device, select the target, open Signing & Capabilities, and
 | `Lifey/Models` | `Player`, `GameConfig` (the savable default), `GameStore` (all game state and persistence), `CounterKind`, `SeatLayout` |
 | `Lifey/Views` | `SetupView`, `GameView` (places and rotates the panels), `PlayerPanel`, `PanelSections` (commander damage and seat settings), `CustomCounters` (the counter editor), `MenuSheet`, `DiceSheet` |
 | `Lifey/Support` | `Theme` (colours and fonts), `Feedback` (haptics and sound), `OrientationController` |
+| `Lifey/Rules` | The rules chat: `Data` (SQLite store, retrieval, on-device updater), `Assistant` (Foundation Models prompt and chat state), `Voice` (on-device dictation and read-back), `Views` (chat and rules data screens) |
+| `Tools/build_rules_db.py` | Builds the bundled rules database from the Comprehensive Rules and Scryfall bulk data. |
 | `Tools/MakeAppIcon.swift` | Draws the 1024pt app icon. Run `swift Tools/MakeAppIcon.swift <output.png>` to regenerate it. |
 
 ## Adding a table arrangement
@@ -52,7 +64,7 @@ No App Store Connect API keys, no `.p8` files, no certificates. `.gitignore` blo
 
 ## Privacy
 
-Lifey stores its totals and settings on the device with `UserDefaults` and makes no network requests at all. The bundled `PrivacyInfo.xcprivacy` declares `UserDefaults` access under reason `CA92.1` and no data collection or tracking.
+Lifey stores its totals and settings on the device with `UserDefaults`. It makes no network requests unless you tap "Check for updates" in Rules data, which downloads public rules and card data from Wizards of the Coast and Scryfall. Rules questions, typed or spoken, are handled entirely on the device. The bundled `PrivacyInfo.xcprivacy` declares `UserDefaults` access under reason `CA92.1` and no data collection or tracking.
 
 ## Contributing
 

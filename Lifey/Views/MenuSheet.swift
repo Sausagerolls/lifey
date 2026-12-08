@@ -7,7 +7,9 @@ struct MenuSheet: View {
 
     @EnvironmentObject private var store: GameStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(UpdateModel.self) private var rulesUpdates
     @State private var confirmNewGame = false
+    @State private var showRulesData = false
 
     var body: some View {
         ScrollView {
@@ -43,7 +45,7 @@ struct MenuSheet: View {
                     SecondaryButton(title: "Dice and coin", symbol: "dice.fill", tint: Color(hex: 0x4CC9F0)) {
                         onRollDice()
                     }
-                    Text("Hold the button in the middle of the table for the dice.")
+                    Text("Hold the menu button at the side of the table for the dice.")
                         .font(.tally(12, weight: .regular))
                         .foregroundStyle(Theme.textSecondary)
                 }
@@ -128,6 +130,15 @@ struct MenuSheet: View {
                     SettingToggle(title: "Keep screen awake", isOn: $store.config.keepScreenAwake)
                 }
 
+                SectionCard(title: "Rules assistant", subtitle: "Offline rules, card text and rulings") {
+                    SecondaryButton(title: "Rules data and licences", symbol: "books.vertical.fill", tint: Color(hex: 0x4CC9F0)) {
+                        showRulesData = true
+                    }
+                    Text("Check for rule and card updates, and see where the data comes from.")
+                        .font(.tally(12, weight: .regular))
+                        .foregroundStyle(Theme.textSecondary)
+                }
+
                 SectionCard(title: "Default setup", subtitle: "Reopen Lifey with this exact table") {
                     PrimaryButton(
                         title: store.matchesSavedDefault ? "Saved as default" : "Save this setup as default",
@@ -147,6 +158,12 @@ struct MenuSheet: View {
             .padding(16)
         }
         .background(Theme.surface.ignoresSafeArea())
+        .sheet(isPresented: $showRulesData) {
+            RulesDataView()
+                .environment(rulesUpdates)
+                .presentationDetents([.large])
+                .presentationBackground(Theme.surface)
+        }
         .confirmationDialog(
             "Start a new game?",
             isPresented: $confirmNewGame,

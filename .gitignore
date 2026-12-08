@@ -17,4 +17,8 @@ AuthKey_*
 # Local release metadata and notes
 AppStore/
 
+# The rules database is 60 MB of generated data. Build it with Tools/build_rules_db.py.
+Lifey/Rules/Data/rules.sqlite
+Tools/.cache/
+
 .DS_Store

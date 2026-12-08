@@ -10,6 +10,11 @@ struct SeatSlot: Identifiable {
     let rotation: Double
 }
 
+enum SeamAxis {
+    case horizontal
+    case vertical
+}
+
 enum ScreenOrientation {
     case portrait
     case landscape
@@ -111,6 +116,21 @@ enum SeatLayout: String, CaseIterable, Identifiable, Codable {
                 SeatSlot(id: 2, rect: CGRect(x: 0.74, y: 0, width: 0.26, height: 1), rotation: -90),
                 SeatSlot(id: 3, rect: CGRect(x: 0.26, y: 0.5, width: 0.48, height: 0.5), rotation: 0),
             ]
+        }
+    }
+
+    /// Where the table's buttons go: the middle of the gap between two rows of players, in unit
+    /// coordinates, and which way that gap runs.
+    var buttonSeam: (center: CGPoint, axis: SeamAxis) {
+        switch self {
+        case .duelSide:
+            // Two players face each other across a vertical gap.
+            return (CGPoint(x: 0.5, y: 0.5), .vertical)
+        case .triPinwheel:
+            // The gap between the stacked seats runs from the side seat to the edge.
+            return (CGPoint(x: 0.67, y: 0.5), .horizontal)
+        default:
+            return (CGPoint(x: 0.5, y: 0.5), .horizontal)
         }
     }
 
